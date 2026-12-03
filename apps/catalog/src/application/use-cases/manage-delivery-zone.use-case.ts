@@ -60,6 +60,16 @@ export class ManageDeliveryZoneUseCase {
     return this.zones.findByRestaurant(restaurantId);
   }
 
+  /** Активные зоны действующего ресторана — для карты выбора адреса у клиента. */
+  async listActive(restaurantId: string): Promise<DeliveryZone[]> {
+    const restaurant = await this.ensureRestaurantExists(restaurantId);
+    if (!restaurant.isActive) {
+      throw new NotFoundError("ресторан не найден", { restaurantId });
+    }
+    const zones = await this.zones.findByRestaurant(restaurantId);
+    return zones.filter((zone) => zone.isActive);
+  }
+
   async create(input: CreateZoneInput): Promise<DeliveryZone> {
     const restaurant = await this.ensureRestaurantExists(input.restaurantId);
 

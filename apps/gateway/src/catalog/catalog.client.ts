@@ -124,6 +124,14 @@ export class CatalogClient {
     return this.get(`/restaurants/${encodeURIComponent(restaurantId)}/zones`, token);
   }
 
+  /** Активные зоны доставки ресторана для клиентской карты выбора адреса. */
+  publicZones(
+    token: string | undefined,
+    restaurantId: string,
+  ): Promise<{ restaurantId: string; zones: DeliveryZoneView[] }> {
+    return this.get(`/restaurants/${encodeURIComponent(restaurantId)}/delivery-zones`, token);
+  }
+
   /**
    * ADM-1: сохранение зоны. Запись без идентификатора создаётся,
    * с идентификатором — изменяется: для редактора карты это одно действие.

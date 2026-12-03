@@ -1,5 +1,11 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from "@nestjs/common";
-import { CurrentUser, ROLES, Roles, type AuthenticatedUser } from "@food-delivery/service-kit";
+import {
+  CurrentUser,
+  Public,
+  ROLES,
+  Roles,
+  type AuthenticatedUser,
+} from "@food-delivery/service-kit";
 import { assertManagesRestaurant } from "./restaurant-access";
 import { ManageDeliveryZoneUseCase } from "../../application/use-cases/manage-delivery-zone.use-case";
 import type { DeliveryZone } from "../../domain/delivery-zone";
@@ -47,6 +53,14 @@ const toResponse = (zone: DeliveryZone) => ({
 @Controller()
 export class DeliveryZonesController {
   constructor(private readonly zones: ManageDeliveryZoneUseCase) {}
+
+  /** Активные зоны доставки ресторана — открыто клиенту для карты выбора адреса. */
+  @Public()
+  @Get("restaurants/:restaurantId/delivery-zones")
+  async listPublic(@Param("restaurantId") restaurantId: string) {
+    const zones = await this.zones.listActive(restaurantId);
+    return { restaurantId, zones: zones.map(toResponse) };
+  }
 
   /** Все зоны ресторана, включая отключённые: менеджеру нужны все. */
   @Roles(ROLES.manager, ROLES.admin)

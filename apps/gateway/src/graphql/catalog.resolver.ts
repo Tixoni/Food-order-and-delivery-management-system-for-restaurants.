@@ -13,6 +13,7 @@ import {
   RestaurantPage,
   StopListEntry,
 } from "./catalog.models";
+import { DeliveryZone } from "./manager.models";
 
 /**
  * Единая точка входа для клиентских приложений.
@@ -102,6 +103,21 @@ export class CatalogResolver {
     return this.cache.through(this.cache.restaurantKey(restaurantId, "menu"), () =>
       this.catalog.menu(token, restaurantId, false),
     ) as Promise<Menu>;
+  }
+
+  /** Активные зоны доставки ресторана — для зелёной зоны на карте клиента. */
+  @Public()
+  @Query(() => [DeliveryZone], {
+    description: "Активные зоны доставки ресторана для карты выбора адреса",
+  })
+  async restaurantDeliveryZones(
+    @Args("restaurantId", { type: () => ID }) restaurantId: string,
+    @AccessToken() token?: string,
+  ): Promise<DeliveryZone[]> {
+    const result = await this.cache.through(this.cache.restaurantKey(restaurantId, "zones"), () =>
+      this.catalog.publicZones(token, restaurantId),
+    );
+    return result.zones;
   }
 
   /** История стоп-листа — для панели менеджера и кухни. */

@@ -241,6 +241,24 @@ describe("сценарий «редактор зоны доставки»", () =
     expect(await useCase.list("r-1")).toHaveLength(1);
   });
 
+  it("показывает клиенту только активные зоны действующего ресторана", async () => {
+    const { zones, useCase } = build();
+    await zones.save(zone("z-2", "r-1", CENTRE, { name: "Отключённая", isActive: false }));
+
+    const active = await useCase.listActive("r-1");
+
+    expect(active.map((z) => z.id)).toEqual(["z-1"]);
+  });
+
+  it("не показывает зоны закрытого или несуществующего ресторана клиенту", async () => {
+    const restaurants = new InMemoryRestaurantRepository([restaurant("r-1").deactivate()]);
+    const zones = new InMemoryDeliveryZoneRepository([zone("z-1", "r-1", CENTRE)], restaurants);
+    const useCase = new ManageDeliveryZoneUseCase(zones, restaurants);
+
+    await expect(useCase.listActive("r-1")).rejects.toThrow(NotFoundError);
+    await expect(useCase.listActive("r-404")).rejects.toThrow(NotFoundError);
+  });
+
   it("не показывает зоны несуществующего ресторана", async () => {
     await expect(build().useCase.list("r-404")).rejects.toThrow(NotFoundError);
   });
