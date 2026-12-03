@@ -62,6 +62,16 @@ export interface ServiceConfig {
     clientId: string;
     groupId: string;
   };
+  smtp: {
+    host: string;
+    port: number;
+    ssl: boolean;
+    starttls: boolean;
+    user?: string;
+    password?: string;
+    from: string;
+    fromName: string;
+  };
 }
 
 /** Метка для внедрения настроек: интерфейса во время выполнения не существует. */
@@ -108,6 +118,25 @@ export function loadConfig(): ServiceConfig {
     throw new Error("AUTH_DISABLED запрещён в production");
   }
 
+  const smtpHost = process.env.SMTP_HOST?.trim() || "mailpit";
+  const defaultSmtpPort =
+    smtpHost === "mailpit"
+      ? 1025
+      : smtpHost.includes("mail.ru") || smtpHost.includes("yandex")
+        ? 465
+        : 587;
+  const smtpPort = numeric("SMTP_PORT", defaultSmtpPort);
+  const smtpSsl = process.env.SMTP_SSL?.trim()
+    ? process.env.SMTP_SSL.trim().toLowerCase() === "true"
+    : smtpPort === 465;
+  const smtpStarttls = process.env.SMTP_STARTTLS?.trim()
+    ? process.env.SMTP_STARTTLS.trim().toLowerCase() === "true"
+    : !smtpSsl && smtpPort === 587;
+  const smtpUser = process.env.SMTP_USER?.trim() || undefined;
+  const smtpPassword = process.env.SMTP_PASSWORD?.trim() || undefined;
+  const smtpFrom = process.env.SMTP_FROM?.trim() || smtpUser || "noreply@food.local";
+  const smtpFromName = process.env.SMTP_FROM_NAME?.trim() || "Умами — доставка еды";
+
   return {
     port: numeric("GATEWAY_PORT", 3000),
     trustProxyHops: proxyHops(process.env.TRUST_PROXY_HOPS),
@@ -145,6 +174,16 @@ export function loadConfig(): ServiceConfig {
       // Реплики используют общий Redis: одной доставки события на группу
       // достаточно для сброса общего кэша. PID контейнеров часто равен 1.
       groupId: process.env.KAFKA_GROUP_ID ?? "gateway-cache",
+    },
+    smtp: {
+      host: smtpHost,
+      port: smtpPort,
+      ssl: smtpSsl,
+      starttls: smtpStarttls,
+      user: smtpUser,
+      password: smtpPassword,
+      from: smtpFrom,
+      fromName: smtpFromName,
     },
   };
 }

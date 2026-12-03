@@ -67,13 +67,25 @@ export class AuthController {
     return this.registration.register(body);
   }
 
-  /** Повторная отправка письма, если первое потерялось или ссылка истекла. */
+  /** Повторная отправка кода, если письмо потерялось или код истёк. */
   @Public()
   @Post("verification/resend")
   @HttpCode(HttpStatus.ACCEPTED)
   async resendVerification(@Body() body: { email?: string }, @Req() request: Request) {
     await this.rateLimiter.check(addressOf(request), "register");
     return this.registration.resend(body.email);
+  }
+
+  /** Подтверждение e-mail по 6-значному коду из письма. */
+  @Public()
+  @Post("verification/confirm")
+  @HttpCode(HttpStatus.OK)
+  async confirmVerification(
+    @Body() body: { email?: string; code?: string },
+    @Req() request: Request,
+  ) {
+    await this.rateLimiter.check(addressOf(request), "register");
+    return this.registration.confirm(body.email, body.code);
   }
 
   @Public()

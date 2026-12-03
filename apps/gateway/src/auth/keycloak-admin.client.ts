@@ -39,6 +39,8 @@ export interface AccountDirectory {
   create(account: NewAccount): Promise<string | null>;
   findByEmail(email: string): Promise<AccountRecord | null>;
   sendVerificationEmail(userId: string): Promise<void>;
+  /** Подтверждает e-mail пользователя после проверки 6-значного кода. */
+  markEmailVerified(userId: string): Promise<void>;
 }
 
 export const ACCOUNT_DIRECTORY = Symbol("AccountDirectory");
@@ -125,6 +127,30 @@ export class KeycloakAdminClient implements AccountDirectory {
     if (!response.ok) {
       throw new ExternalServiceError("провайдер входа не отправил письмо", {
         status: response.status,
+      });
+    }
+  }
+
+  async markEmailVerified(userId: string): Promise<void> {
+    const getRes = await this.admin(`/users/${userId}`, { method: "GET" });
+    if (!getRes.ok) {
+      throw new ExternalServiceError("провайдер входа не нашёл учётную запись", {
+        status: getRes.status,
+      });
+    }
+    const user = (await getRes.json()) as Record<string, unknown> & {
+      requiredActions?: string[];
+    };
+    const requiredActions = (user.requiredActions ?? []).filter(
+      (action) => action !== "VERIFY_EMAIL",
+    );
+    const putRes = await this.admin(`/users/${userId}`, {
+      method: "PUT",
+      body: { ...user, emailVerified: true, requiredActions },
+    });
+    if (!putRes.ok) {
+      throw new ExternalServiceError("провайдер входа не подтвердил e-mail", {
+        status: putRes.status,
       });
     }
   }

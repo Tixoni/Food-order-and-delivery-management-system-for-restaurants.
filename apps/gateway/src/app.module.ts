@@ -10,6 +10,11 @@ import { KeycloakClient } from "./auth/keycloak.client";
 import { LoginRateLimiter } from "./auth/login-rate-limiter";
 import { ACCOUNT_DIRECTORY, KeycloakAdminClient } from "./auth/keycloak-admin.client";
 import { RegistrationService } from "./auth/registration.service";
+import { EMAIL_SENDER, SmtpMailer } from "./auth/smtp.mailer";
+import {
+  RedisVerificationCodeStore,
+  VERIFICATION_CODE_STORE,
+} from "./auth/verification-code.store";
 import { CatalogCache } from "./catalog/catalog.cache";
 import { CatalogClient } from "./catalog/catalog.client";
 import { CatalogEventsConsumer } from "./catalog/catalog-events.consumer";
@@ -111,6 +116,8 @@ const config = loadConfig();
     KeycloakClient,
     LoginRateLimiter,
     { provide: ACCOUNT_DIRECTORY, useClass: KeycloakAdminClient },
+    { provide: VERIFICATION_CODE_STORE, useClass: RedisVerificationCodeStore },
+    { provide: EMAIL_SENDER, useClass: SmtpMailer },
     RegistrationService,
     CatalogClient,
     CatalogCache,

@@ -2,21 +2,19 @@ import { Inject, Injectable } from "@nestjs/common";
 import { ValidationError, createLogger, type Logger } from "@food-delivery/shared";
 import { GATEWAY_CONFIG, type GatewayConfig } from "../config/configuration";
 import { ACCOUNT_DIRECTORY, type AccountDirectory } from "./keycloak-admin.client";
+import { EMAIL_SENDER, type EmailSender } from "./smtp.mailer";
+import { VERIFICATION_CODE_STORE, type VerificationCodeStore } from "./verification-code.store";
 
 /**
- * Регистрация клиента с подтверждением e-mail (AUTH-1).
+ * Регистрация клиента с подтверждением e-mail по 6-значному коду (AUTH-1).
  *
- * Ответ одинаков, занят адрес или свободен: «письмо отправлено». Иначе
- * форма регистрации отвечала бы на вопрос «есть ли у сервиса клиент
- * с таким адресом» — тот же перебор учётных записей, от которого закрыт
- * вход. Владелец занятого, но не подтверждённого адреса при этом получает
- * письмо повторно, а владелец подтверждённого — ничего: войти он может и так.
+ * Ответ на регистрацию и повторную отправку одинаков, занят адрес или
+ * свободен: «письмо отправлено». Так форма не подсказывает, кто уже
+ * пользуется сервисом.
  *
- * Правила пароля проверяются здесь, а не политикой области провайдера:
- * политика области распространилась бы и на учебные учётные записи
- * сотрудников из файла области, и провайдер отказался бы его загружать.
- * Самостоятельная регистрация идёт только через шлюз, поэтому для клиентов
- * правило действует всегда.
+ * Код подтверждения хранится в Redis в виде SHA-256 хеша (15 минут,
+ * не более 5 неверных попыток) и отправляется через настроенный SMTP
+ * (реальная почта Mail.ru / Яндекс / Gmail или локальный Mailpit).
  */
 
 export interface RegistrationInput {
@@ -30,8 +28,13 @@ export interface RegistrationResult {
   email: string;
 }
 
-/** Простая проверка формы адреса; настоящая проверка — само письмо. */
+export interface ConfirmVerificationResult {
+  status: "verified";
+  email: string;
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CODE = /^\d{6}$/;
 const MIN_PASSWORD = 8;
 const MAX_NAME = 100;
 
@@ -41,6 +44,8 @@ export class RegistrationService {
 
   constructor(
     @Inject(ACCOUNT_DIRECTORY) private readonly accounts: AccountDirectory,
+    @Inject(VERIFICATION_CODE_STORE) private readonly codes: VerificationCodeStore,
+    @Inject(EMAIL_SENDER) private readonly mailer: EmailSender,
     @Inject(GATEWAY_CONFIG) config: GatewayConfig,
   ) {
     this.logger = createLogger({ service: "gateway", level: config.logLevel }).child({
@@ -67,8 +72,8 @@ export class RegistrationService {
 
     const created = await this.accounts.create({ email, password, firstName: name });
     if (created) {
-      await this.accounts.sendVerificationEmail(created);
-      this.logger.info("зарегистрирован клиент, отправлено письмо подтверждения", {
+      await this.sendCode(email, created);
+      this.logger.info("зарегистрирован клиент, отправлен код подтверждения", {
         userId: created,
       });
     } else {
@@ -78,19 +83,51 @@ export class RegistrationService {
     return { status: "verification-sent", email };
   }
 
-  /** Повторное письмо: ответ тоже не говорит, есть ли такой адрес. */
+  /** Повторная отправка 6-значного кода: ответ не раскрывает, существует ли адрес. */
   async resend(rawEmail: string | undefined): Promise<RegistrationResult> {
     const email = normalizeEmail(rawEmail);
     await this.resendIfUnverified(email);
     return { status: "verification-sent", email };
   }
 
+  /** Подтверждение почты по 6-значному коду из письма. */
+  async confirm(
+    rawEmail: string | undefined,
+    rawCode: string | undefined,
+  ): Promise<ConfirmVerificationResult> {
+    const email = normalizeEmail(rawEmail);
+    const code = (rawCode ?? "").replace(/\s+/g, "");
+    if (!CODE.test(code)) {
+      throw new ValidationError("введите 6-значный код из письма");
+    }
+
+    const result = await this.codes.verify(email, code);
+    if (!result.ok) {
+      if (result.reason === "too-many-attempts") {
+        throw new ValidationError("слишком много неверных попыток — запросите новый код");
+      }
+      if (result.reason === "expired") {
+        throw new ValidationError("код подтверждения истёк или не запрашивался — запросите новый");
+      }
+      throw new ValidationError("неверный код подтверждения");
+    }
+
+    await this.accounts.markEmailVerified(result.userId);
+    this.logger.info("e-mail клиента подтверждён по коду", { userId: result.userId });
+    return { status: "verified", email };
+  }
+
   private async resendIfUnverified(email: string): Promise<void> {
     const account = await this.accounts.findByEmail(email);
     if (!account || account.emailVerified) return;
 
-    await this.accounts.sendVerificationEmail(account.id);
-    this.logger.info("повторно отправлено письмо подтверждения", { userId: account.id });
+    await this.sendCode(email, account.id);
+    this.logger.info("повторно отправлен код подтверждения", { userId: account.id });
+  }
+
+  private async sendCode(email: string, userId: string): Promise<void> {
+    const code = await this.codes.issue(email, userId);
+    await this.mailer.sendVerificationCode(email, code);
   }
 }
 
