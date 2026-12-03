@@ -6,6 +6,7 @@ import { ApolloProviderWithSession } from "./api/provider";
 import { App } from "./App";
 import { BasketProvider } from "./cart/basket";
 import "./styles.css";
+import "./customer.css";
 
 /**
  * Порядок обёрток важен: сведения о сеансе нужны клиенту GraphQL,

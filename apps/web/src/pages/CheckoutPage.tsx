@@ -10,7 +10,7 @@ import {
 } from "../api/queries";
 import { useBasket, type BasketLine } from "../cart/basket";
 import { formatMoney } from "../components/money";
-import { loadAddress } from "./address";
+import type { Address } from "./address";
 
 /**
  * Оформление заказа (ORD-1).
@@ -26,7 +26,7 @@ import { loadAddress } from "./address";
  */
 
 const KEY_STORAGE = "fd:checkout-key";
-const PHONE = /^\+?[\d\s()-]{10,20}$/;
+const PHONE = /^\+?\d{10,11}$/;
 
 /** Подпись корзины: изменился выбор — это уже другой заказ и другой ключ. */
 function signatureOf(restaurantId: string | null, lines: BasketLine[]): string {
@@ -58,10 +58,15 @@ function forgetKey(): void {
   }
 }
 
-export function CheckoutPage() {
+export function CheckoutPage({
+  address,
+  editAddress,
+}: {
+  address: Address | null;
+  editAddress: () => void;
+}) {
   const basket = useBasket();
   const navigate = useNavigate();
-  const address = loadAddress();
   const [details, setDetails] = useState("");
   const [phone, setPhone] = useState("");
   const [comment, setComment] = useState("");
@@ -96,20 +101,27 @@ export function CheckoutPage() {
     return (
       <main className="page page--narrow">
         <h1 className="page__title">Оформление заказа</h1>
-        <p className="notice notice--quiet">
-          Сначала укажите адрес доставки <Link to="/">на витрине</Link> — от него зависят стоимость
-          доставки и минимальная сумма заказа.
-        </p>
+        <div className="notice notice--quiet checkout__address-missing">
+          <p>
+            Сначала укажите адрес доставки — на карте будет показана зелёная зона «
+            {basket.restaurantName}».
+          </p>
+          <button type="button" onClick={editAddress}>
+            Выбрать адрес на карте
+          </button>
+        </div>
       </main>
     );
   }
 
-  const phoneValid = PHONE.test(phone.trim());
+  const normalizedPhone = phone.replace(/[\s()-]/g, "");
+  const phoneValid = PHONE.test(normalizedPhone);
   const shortfall = offer ? Math.max(0, offer.minOrderAmount - basket.itemsAmount) : 0;
-  const notDelivering = nearby.data && !offer;
+  const notDelivering = !nearby.error && !nearby.loading && nearby.data && !offer;
   // Телефон проверяется при нажатии, а не блокирует кнопку: иначе клиент
   // не поймёт, почему кнопка не нажимается.
-  const canSubmit = !!offer && shortfall === 0 && !placing.loading;
+  const canSubmit =
+    !!offer && !nearby.error && !nearby.loading && shortfall === 0 && !placing.loading;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -124,7 +136,7 @@ export function CheckoutPage() {
             restaurantId: basket.restaurantId,
             idempotencyKey,
             address: { text, latitude: address.latitude, longitude: address.longitude },
-            contactPhone: phone.trim(),
+            contactPhone: normalizedPhone,
             comment: comment.trim() || null,
             items: basket.lines.map((line) => ({
               itemId: line.itemId,
@@ -154,7 +166,12 @@ export function CheckoutPage() {
       <form className="checkout" onSubmit={submit} noValidate>
         <section className="card form">
           <h2 className="section__title">Куда доставить</h2>
-          <p className="checkout__address">{address.label}</p>
+          <div className="checkout__address checkout__address-row">
+            <span>{address.label}</span>
+            <button type="button" className="secondary small" onClick={editAddress}>
+              Изменить
+            </button>
+          </div>
           <div className="field">
             <label className="field__label" htmlFor="details">
               Квартира, подъезд, этаж
@@ -242,11 +259,28 @@ export function CheckoutPage() {
           {nearby.loading && !nearby.data && (
             <p className="notice notice--quiet">Проверяем условия доставки…</p>
           )}
+          {nearby.error && (
+            <div className="notice notice--error" role="alert">
+              <p>Не удалось рассчитать доставку по этому адресу.</p>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => void nearby.refetch().catch(() => undefined)}
+              >
+                Повторить расчёт
+              </button>
+            </div>
+          )}
           {notDelivering && (
-            <p className="notice notice--error">
-              «{basket.restaurantName}» не доставляет по этому адресу. Выберите другой ресторан или
-              адрес.
-            </p>
+            <div className="notice notice--error checkout__zone-alert">
+              <p>
+                «{basket.restaurantName}» не доставляет по этому адресу. Выберите адрес внутри
+                зелёной зоны доставки или другой ресторан.
+              </p>
+              <button type="button" className="secondary small" onClick={editAddress}>
+                Показать зелёную зону на карте
+              </button>
+            </div>
           )}
           {offer && shortfall > 0 && (
             <p className="notice notice--quiet">

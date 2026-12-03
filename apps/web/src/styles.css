@@ -1111,3 +1111,384 @@ textarea {
   height: 16rem;
   border-radius: var(--radius);
 }
+
+/* Общий визуальный язык «умами.»: единая тёплая тёмная палитра, коралловый акцент и мягкие поверхности. */
+:root {
+  color-scheme: dark;
+  --fg: #f9f4ed;
+  --fg-muted: #b9afa7;
+  --bg: #121110;
+  --surface: #201e1c;
+  --border: #ffffff1c;
+  --accent: #ff986e;
+  --accent-soft: #402b22;
+  --danger: #ffaaa4;
+  --ok: #86efac;
+  --radius: 1.25rem;
+  --shadow: 0 16px 48px #0003;
+  --glass: #262321db;
+}
+body {
+  font-family:
+    Inter,
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  background: radial-gradient(ellipse at 85% 0, #38291f55, transparent 44rem), var(--bg);
+}
+.staff-shell {
+  min-height: 100dvh;
+  color: var(--fg);
+  background: radial-gradient(ellipse at 85% 0, #38291f55, transparent 44rem), var(--bg);
+}
+.staff-shell svg {
+  flex-shrink: 0;
+}
+.staff-shell .mast {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+  background: #151413ec;
+  backdrop-filter: blur(22px);
+  border-bottom: 1px solid var(--border);
+}
+.staff-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+.staff-workspace-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid #ff986e44;
+  color: #ffc2a8;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.staff-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: auto;
+  gap: 0.25rem;
+}
+.staff-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.85rem;
+  border-radius: 999px;
+  color: var(--fg-muted);
+  font-size: 0.88rem;
+  font-weight: 550;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+.staff-nav a:hover,
+.staff-nav a[aria-current="page"] {
+  background: #ffffff0e;
+  color: var(--fg);
+}
+.staff-nav a[aria-current="page"] svg {
+  color: var(--accent);
+}
+.staff-shell .account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff08;
+  color: var(--fg);
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+.staff-shell .account:hover:not(:disabled) {
+  background: #35302b;
+  color: var(--fg);
+}
+.staff-shell .page {
+  max-width: 80rem;
+  padding: clamp(1.25rem, 3vw, 2.25rem) clamp(1rem, 4vw, 3rem) 4rem;
+}
+.staff-shell .page--courier {
+  max-width: 46rem;
+}
+.page {
+  padding: clamp(1.25rem, 4vw, 2.5rem) 1rem 4rem;
+}
+.page__title {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.card,
+.basket,
+.item,
+.restaurant {
+  background: linear-gradient(145deg, #ffffff08, #ffffff02), var(--surface);
+  border-color: var(--border);
+  border-radius: var(--radius);
+}
+.staff-shell .card {
+  padding: 1.2rem 1.3rem;
+}
+button,
+.button {
+  color: #27160f;
+  font-weight: 650;
+  border-radius: 999px;
+  padding: 0.625rem 1.15rem;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+}
+button:not(:disabled):hover,
+.button:hover {
+  background: #ffb190;
+}
+button:not(:disabled):active,
+.button:active {
+  transform: scale(0.98);
+}
+button.secondary {
+  background: #ffffff09;
+  color: var(--fg);
+  border-color: var(--border);
+}
+button.secondary:hover {
+  background: #ffffff16;
+}
+input,
+select,
+textarea {
+  background: #151413;
+  color: var(--fg);
+  border-color: #ffffff2b;
+  border-radius: 0.85rem;
+  min-height: 2.65rem;
+}
+input:is([type="checkbox"], [type="radio"]) {
+  min-height: 0;
+  accent-color: var(--accent);
+}
+input::placeholder,
+textarea::placeholder {
+  color: #8f867f;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.notice {
+  border-radius: 1rem;
+}
+.notice--error,
+.badge--stopped {
+  background: #482523;
+  border-color: #9a524b;
+  color: #ffd0cc;
+}
+.notice--ok,
+.badge--ok {
+  background: #14532d55;
+  border-color: #22c55e66;
+  color: #bbf7d0;
+}
+.notice--quiet {
+  background: #ffffff06;
+  border-color: var(--border);
+}
+.item--stopped {
+  background: repeating-linear-gradient(
+    135deg,
+    #201e1c,
+    #201e1c 0.5rem,
+    #2a2623 0.5rem,
+    #2a2623 1rem
+  );
+}
+.basket-bar {
+  color: #27160f;
+}
+.toast {
+  color: #27160f;
+  background: var(--accent);
+}
+.steps__item--now::before,
+.steps__item--done::before {
+  color: #27160f;
+}
+.dialog::backdrop {
+  background: #000b;
+  backdrop-filter: blur(5px);
+}
+.menu-tools {
+  background: #121110ed;
+  backdrop-filter: blur(16px);
+}
+.chip {
+  background: #272421;
+}
+
+/* ─────────────── Кухня и курьер в едином стиле «умами.» ─────────────── */
+
+.kitchen__column {
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: #ffffff04;
+  border: 1px solid #ffffff12;
+  align-content: start;
+}
+.kitchen__column > .section__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.25rem;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+}
+.kitchen__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.55rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: #ffffff0e;
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kitchen__count--accent {
+  background: var(--accent-soft);
+  color: #ffc2a8;
+  border: 1px solid #ff986e55;
+}
+.kitchen-card--new {
+  border-color: #ff986e55;
+  border-left: 4px solid var(--accent);
+}
+.kitchen-card--urgent {
+  background: linear-gradient(145deg, #ff986e22, #402b2266), var(--surface);
+  border-color: #ff986e99;
+}
+.kitchen-card__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: fit-content;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: #ffc2a8;
+  font-size: 0.85rem;
+}
+.kitchen-card__actions select {
+  min-height: 2.35rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.courier__head-card {
+  display: grid;
+  gap: 0.75rem;
+}
+.courier__status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  margin-top: 0.35rem;
+  padding: 0.24rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: #ffffff0b;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+}
+.courier__status-pill--active {
+  background: #14532d55;
+  border-color: #22c55e66;
+  color: #bbf7d0;
+}
+.courier__status-pill--busy {
+  background: var(--accent-soft);
+  border-color: #ff986e66;
+  color: #ffc2a8;
+}
+.courier-offer {
+  border: 1px solid #ff986e88;
+  box-shadow:
+    0 0 0 1px #ff986e33,
+    var(--shadow);
+}
+.courier-delivery .section__title,
+.courier-offer .section__title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.courier-delivery__facts {
+  padding: 0.85rem 1rem;
+  border-radius: 0.95rem;
+  background: #151413;
+  border: 1px solid #ffffff12;
+  gap: 0.45rem 1rem;
+}
+.courier-delivery__facts a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.courier .map--delivery {
+  height: 19rem;
+  border-radius: 1rem;
+}
+.courier__simulation {
+  padding: 0.65rem 1rem;
+  border-radius: 1rem;
+  background: #ffffff06;
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 48rem) {
+  .staff-shell .mast-inner {
+    flex-wrap: wrap;
+    padding-block: 0.55rem;
+    gap: 0.5rem 0.75rem;
+  }
+  .staff-nav {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+  }
+  .staff-shell .account-group {
+    margin-left: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

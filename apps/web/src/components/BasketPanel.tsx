@@ -1,3 +1,4 @@
+import { FoodIcon } from "./FoodIcon";
 import { Link } from "react-router-dom";
 import { useBasket } from "../cart/basket";
 import { formatMoney } from "./money";
@@ -5,6 +6,10 @@ import { formatMoney } from "./money";
 interface Props {
   /** Условия зоны доставки по адресу клиента, если адрес указан. */
   terms: { deliveryFee: number; minOrderAmount: number } | null;
+  /** Текущий адрес указан, но ресторан по нему не доставляет. */
+  outOfZone?: boolean;
+  /** Открыть карту выбора адреса с зелёной зоной ресторана. */
+  onEditAddress?: () => void;
 }
 
 /**
@@ -14,11 +19,14 @@ interface Props {
  * Итог здесь — предварительный: его пересчитает сервер по актуальным ценам
  * при оформлении. Поэтому подпись честно говорит «примерно», а не «к оплате».
  */
-export function BasketPanel({ terms }: Props) {
+export function BasketPanel({ terms, outOfZone = false, onEditAddress }: Props) {
   const basket = useBasket();
   if (basket.lines.length === 0) {
     return (
       <aside className="basket basket--empty" aria-label="Корзина">
+        <i className="bag-art">
+          <FoodIcon name="bag" size={40} />
+        </i>
         <p className="basket__title">Корзина пуста</p>
         <p className="item__note">Выберите блюдо — оно появится здесь.</p>
       </aside>
@@ -87,9 +95,22 @@ export function BasketPanel({ terms }: Props) {
       </dl>
 
       {!terms && (
-        <p className="notice notice--quiet">
-          Укажите адрес на витрине — покажем стоимость доставки и минимальную сумму заказа.
-        </p>
+        <div className={outOfZone ? "notice notice--error" : "notice notice--quiet"}>
+          <p className="basket__zone-text">
+            {outOfZone
+              ? "Ресторан не доставляет по текущему адресу."
+              : "Укажите адрес доставки, чтобы проверить условия и оформить заказ."}
+          </p>
+          {onEditAddress && (
+            <button
+              type="button"
+              className="secondary small basket__zone-button"
+              onClick={onEditAddress}
+            >
+              {outOfZone ? "Выбрать адрес в зелёной зоне" : "Выбрать адрес на карте"}
+            </button>
+          )}
+        </div>
       )}
       {terms && shortfall > 0 && (
         <p className="notice notice--quiet">

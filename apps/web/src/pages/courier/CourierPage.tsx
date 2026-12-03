@@ -83,46 +83,58 @@ export function CourierPage() {
 
   if (dashboard.loading && !data) {
     return (
-      <main className="page page--narrow">
+      <main className="page page--courier">
         <p className="notice notice--quiet">Загружаем…</p>
       </main>
     );
   }
   if (!data) {
     return (
-      <main className="page page--narrow">
+      <main className="page page--courier">
         <p className="notice notice--error">{errorText(dashboard.error)}</p>
       </main>
     );
   }
 
   return (
-    <main className="page page--narrow courier">
-      <div className="courier__head">
-        <div>
-          <h1 className="page__title">{data.courier.fullName}</h1>
-          <p className="page__hint">{onShift ? statusText(data.courier.status) : "Не на смене"}</p>
+    <main className="page page--courier courier">
+      <section className="card courier__head-card">
+        <div className="courier__head">
+          <div>
+            <h1 className="page__title">{data.courier.fullName}</h1>
+            <p
+              className={`courier__status-pill${
+                data.courier.status === "busy" || data.courier.status === "assigned"
+                  ? " courier__status-pill--busy"
+                  : onShift
+                    ? " courier__status-pill--active"
+                    : ""
+              }`}
+            >
+              {onShift ? statusText(data.courier.status) : "Не на смене"}
+            </p>
+          </div>
+          <button
+            type="button"
+            className={onShift ? "secondary" : ""}
+            onClick={() => void toggleShift()}
+            disabled={shifting.loading}
+          >
+            {onShift ? "Закончить смену" : "Выйти на смену"}
+          </button>
         </div>
-        <button
-          type="button"
-          className={onShift ? "secondary" : ""}
-          onClick={() => void toggleShift()}
-          disabled={shifting.loading}
-        >
-          {onShift ? "Закончить смену" : "Выйти на смену"}
-        </button>
-      </div>
-      {shifting.error && <p className="notice notice--error">{errorText(shifting.error)}</p>}
+        {shifting.error && <p className="notice notice--error">{errorText(shifting.error)}</p>}
 
-      {onShift && (
-        <p className="item__note courier__gps">
-          {location.source === "gps" && "Геопозиция: GPS"}
-          {location.source === "simulation" && "Геопозиция: имитация движения"}
-          {location.source === "unavailable" && "Геопозиция недоступна — разрешите её в браузере"}
-          {location.sentAt &&
-            ` · отправлено ${new Date(location.sentAt).toLocaleTimeString("ru-RU")}`}
-        </p>
-      )}
+        {onShift && (
+          <p className="item__note courier__gps">
+            {location.source === "gps" && "Геопозиция: GPS"}
+            {location.source === "simulation" && "Геопозиция: имитация движения"}
+            {location.source === "unavailable" && "Геопозиция недоступна — разрешите её в браузере"}
+            {location.sentAt &&
+              ` · отправлено ${new Date(location.sentAt).toLocaleTimeString("ru-RU")}`}
+          </p>
+        )}
+      </section>
 
       {data.offer && <OfferCard offer={data.offer} onDone={() => void refetch()} />}
       {delivery && (

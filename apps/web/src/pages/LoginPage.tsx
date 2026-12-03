@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { call, useSession, type SessionUser } from "../auth/session";
 
@@ -15,9 +15,8 @@ function homeOf(user: SessionUser): string {
  * Вход в систему.
  *
  * Пароль уходит шлюзу, а от него — провайдеру входа (Keycloak); сама
- * система паролей не хранит (SEC-6). Ответ об ошибке намеренно общий:
- * «неверный логин или пароль», без уточнения, что именно не так, —
- * иначе форма помогала бы подбирать существующие учётные записи.
+ * система паролей не хранит (SEC-6). Если e-mail ещё не подтверждён,
+ * здесь же можно запросить повторный 6-значный код и подтвердить почту.
  */
 export function LoginPage() {
   const { user, login, error, errorReason } = useSession();
@@ -27,15 +26,29 @@ export function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [resent, setResent] = useState(false);
+
+  const [code, setCode] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [verifyInfo, setVerifyInfo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
 
   if (user) return <Navigate to={from ?? homeOf(user)} replace />;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
+    setVerifyError(null);
     try {
-      // Переход выполнит перерисовка: после входа пользователь уже в сеансе.
       await login(username.trim(), password);
     } catch {
       // Текст ошибки показывает сеанс
@@ -44,15 +57,44 @@ export function LoginPage() {
     }
   };
 
-  // Письмо подтверждения уходит повторно только по запросу: адрес уже
-  // введён в форму, а ответ шлюза не говорит, существует ли учётная запись.
   const resend = async () => {
-    await call("/auth/verification/resend", { email: username.trim() }).catch(() => undefined);
-    setResent(true);
+    if (resending || cooldown > 0) return;
+    setResending(true);
+    setVerifyError(null);
+    setVerifyInfo(null);
+    try {
+      await call("/auth/verification/resend", { email: username.trim() });
+      setVerifyInfo("Код отправлен повторно — проверьте почту.");
+      setCooldown(60);
+    } catch (failure) {
+      setVerifyError(
+        failure instanceof Error ? failure.message : "не удалось отправить код повторно",
+      );
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const confirmAndLogin = async () => {
+    const digits = code.replace(/\D/g, "");
+    if (digits.length !== 6) {
+      setVerifyError("Введите 6-значный код из письма");
+      return;
+    }
+    setConfirming(true);
+    setVerifyError(null);
+    try {
+      await call("/auth/verification/confirm", { email: username.trim(), code: digits });
+      await login(username.trim(), password);
+    } catch (failure) {
+      setVerifyError(failure instanceof Error ? failure.message : "не удалось подтвердить код");
+    } finally {
+      setConfirming(false);
+    }
   };
 
   return (
-    <main className="page page--narrow">
+    <main className="page page--narrow account-page">
       <h1 className="page__title">Вход</h1>
       {params.get("verified") && (
         <p className="notice notice--ok" role="status">
@@ -94,16 +136,57 @@ export function LoginPage() {
             {error}
           </p>
         )}
-        {errorReason === "EMAIL_NOT_VERIFIED" &&
-          (resent ? (
-            <p className="notice notice--quiet" role="status">
-              Письмо отправлено ещё раз — проверьте почту.
-            </p>
-          ) : (
-            <button type="button" className="secondary" onClick={() => void resend()}>
-              Отправить письмо ещё раз
-            </button>
-          ))}
+        {errorReason === "EMAIL_NOT_VERIFIED" && (
+          <div className="verify-inline">
+            <div className="field">
+              <label className="field__label" htmlFor="login-verify-code">
+                Код подтверждения из письма
+              </label>
+              <input
+                id="login-verify-code"
+                className="verify-code-input"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                placeholder="000000"
+                maxLength={6}
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              />
+            </div>
+            {verifyInfo && (
+              <p className="notice notice--ok" role="status">
+                {verifyInfo}
+              </p>
+            )}
+            {verifyError && (
+              <p className="notice notice--error" role="alert">
+                {verifyError}
+              </p>
+            )}
+            <div className="verify-actions">
+              <button
+                type="button"
+                disabled={confirming || code.length !== 6}
+                onClick={() => void confirmAndLogin()}
+              >
+                {confirming ? "Проверяем…" : "Подтвердить код и войти"}
+              </button>
+              <button
+                type="button"
+                className="secondary"
+                disabled={resending || cooldown > 0}
+                onClick={() => void resend()}
+              >
+                {resending
+                  ? "Отправляем…"
+                  : cooldown > 0
+                    ? `Повторно через ${cooldown} с`
+                    : "Отправить код повторно"}
+              </button>
+            </div>
+          </div>
+        )}
         <button type="submit" disabled={busy || !username || !password}>
           {busy ? "Входим…" : "Войти"}
         </button>

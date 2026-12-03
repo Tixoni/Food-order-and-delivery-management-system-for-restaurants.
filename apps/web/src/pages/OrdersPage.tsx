@@ -2,6 +2,7 @@ import { useQuery } from "@apollo/client";
 import { Link } from "react-router-dom";
 import { errorText } from "../api/client";
 import { MY_ORDERS, type Order } from "../api/queries";
+import { FoodIcon } from "../components/FoodIcon";
 import { formatMoney } from "../components/money";
 import { formatTime, isFinished, statusText } from "../components/orderStatus";
 
@@ -21,9 +22,15 @@ export function OrdersPage() {
       {orders.loading && !orders.data && <p className="notice notice--quiet">Загружаем…</p>}
       {orders.error && <p className="notice notice--error">{errorText(orders.error)}</p>}
       {orders.data && items.length === 0 && (
-        <p className="notice notice--quiet">
-          Заказов пока нет. <Link to="/">Выбрать ресторан</Link>
-        </p>
+        <div className="empty-panel">
+          <i className="bag-art">
+            <FoodIcon name="orders" size={38} />
+          </i>
+          <h3>Заказов пока нет</h3>
+          <Link className="button" to="/">
+            Выбрать ресторан
+          </Link>
+        </div>
       )}
 
       <ul className="order-list">

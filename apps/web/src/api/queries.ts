@@ -141,6 +141,22 @@ export const DELIVERY_ZONES = gql`
   }
 `;
 
+export const RESTAURANT_DELIVERY_ZONES = gql`
+  query RestaurantDeliveryZones($restaurantId: ID!) {
+    restaurantDeliveryZones(restaurantId: $restaurantId) {
+      id
+      name
+      deliveryFee
+      minOrderAmount
+      isActive
+      ring {
+        latitude
+        longitude
+      }
+    }
+  }
+`;
+
 export const SAVE_ZONE = gql`
   mutation SaveZone($input: SaveDeliveryZoneInput!) {
     saveDeliveryZone(input: $input) {

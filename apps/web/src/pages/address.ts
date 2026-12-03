@@ -17,7 +17,18 @@ const STORAGE_KEY = "fd:address";
 export function loadAddress(): Address | null {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved ? (JSON.parse(saved) as Address) : null;
+    const address = saved ? JSON.parse(saved) : null;
+    if (
+      !address ||
+      typeof address.label !== "string" ||
+      !address.label.trim() ||
+      !Number.isFinite(address.latitude) ||
+      Math.abs(address.latitude) > 90 ||
+      !Number.isFinite(address.longitude) ||
+      Math.abs(address.longitude) > 180
+    )
+      return null;
+    return address;
   } catch {
     // Запрет на хранение в браузере не должен ломать витрину
     return null;

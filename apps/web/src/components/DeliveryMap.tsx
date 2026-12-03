@@ -57,25 +57,25 @@ export default function DeliveryMap({
       {line ? (
         <Polyline
           positions={line.map(toLatLng)}
-          pathOptions={{ color: "#b4491f", weight: 4, opacity: 0.75 }}
+          pathOptions={{ color: "#e06834", weight: 4, opacity: 0.85 }}
         />
       ) : (
         <Polyline
           positions={[toLatLng(pickup), toLatLng(dropoff)]}
-          pathOptions={{ color: "#6b6864", weight: 2, dashArray: "6 6" }}
+          pathOptions={{ color: "#786e66", weight: 2, dashArray: "6 6" }}
         />
       )}
       <CircleMarker
         center={toLatLng(pickup)}
         radius={8}
-        pathOptions={{ color: "#1c1b1a", fillColor: "#fdf1ec", fillOpacity: 1, weight: 2 }}
+        pathOptions={{ color: "#201e1c", fillColor: "#ff986e", fillOpacity: 1, weight: 2.5 }}
       >
         <Tooltip>ресторан</Tooltip>
       </CircleMarker>
       <CircleMarker
         center={toLatLng(dropoff)}
         radius={8}
-        pathOptions={{ color: "#2f6b3a", fillColor: "#2f6b3a", fillOpacity: 1 }}
+        pathOptions={{ color: "#ffffff", fillColor: "#16a34a", fillOpacity: 1, weight: 2.5 }}
       >
         <Tooltip>адрес доставки</Tooltip>
       </CircleMarker>
@@ -83,7 +83,7 @@ export default function DeliveryMap({
         <CircleMarker
           center={toLatLng(courier)}
           radius={10}
-          pathOptions={{ color: "#ffffff", fillColor: "#b4491f", fillOpacity: 1, weight: 3 }}
+          pathOptions={{ color: "#27160f", fillColor: "#ff986e", fillOpacity: 1, weight: 3 }}
         >
           <Tooltip permanent direction="top">
             {courierLabel}

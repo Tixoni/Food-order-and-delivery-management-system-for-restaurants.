@@ -45,26 +45,31 @@ export function KitchenPage() {
 
   // Новый заказ — заметно: счётчик в заголовке вкладки.
   useEffect(() => {
-    document.title = fresh.length > 0 ? `(${fresh.length}) Кухня` : "Кухня";
+    document.title = fresh.length > 0 ? `(${fresh.length}) Кухня — умами.` : "Кухня — умами.";
     return () => {
-      document.title = "Доставка еды";
+      document.title = "умами. — Доставка еды";
     };
   }, [fresh.length]);
 
   return (
     <main className="page page--wide">
-      <h1 className="page__title">Кухня</h1>
+      <h1 className="page__title">Табло кухни</h1>
       <p className="page__hint">
         {changed.error
           ? "Нет связи для обновлений — очередь обновляется раз в 30 секунд."
-          : "Новые заказы появляются сами."}
+          : "Новые заказы появляются сами по WebSocket-подписке."}
       </p>
       {queue.error && <p className="notice notice--error">{errorText(queue.error)}</p>}
       {queue.loading && !queue.data && <p className="notice notice--quiet">Загружаем очередь…</p>}
 
       <div className="kitchen">
         <section className="kitchen__column" aria-label="Новые">
-          <h2 className="section__title">Новые · {fresh.length}</h2>
+          <h2 className="section__title">
+            <span>Новые</span>
+            <span className={`kitchen__count${fresh.length > 0 ? " kitchen__count--accent" : ""}`}>
+              {fresh.length}
+            </span>
+          </h2>
           {fresh.length === 0 && <p className="item__note">Новых заказов нет.</p>}
           {fresh.map((order) => (
             <NewOrder key={order.id} order={order} onDone={() => void refetch()} />
@@ -72,14 +77,22 @@ export function KitchenPage() {
         </section>
 
         <section className="kitchen__column" aria-label="Готовятся">
-          <h2 className="section__title">Готовятся · {cooking.length}</h2>
+          <h2 className="section__title">
+            <span>Готовятся</span>
+            <span className="kitchen__count">{cooking.length}</span>
+          </h2>
+          {cooking.length === 0 && <p className="item__note">Сейчас ничего не готовится.</p>}
           {cooking.map((order) => (
             <CookingOrder key={order.id} order={order} onDone={() => void refetch()} />
           ))}
         </section>
 
         <section className="kitchen__column" aria-label="Ждут курьера">
-          <h2 className="section__title">Ждут курьера · {waiting.length}</h2>
+          <h2 className="section__title">
+            <span>Ждут курьера</span>
+            <span className="kitchen__count">{waiting.length}</span>
+          </h2>
+          {waiting.length === 0 && <p className="item__note">Готовых заказов к выдаче нет.</p>}
           {waiting.map((order) => (
             <article key={order.id} className="card kitchen-card">
               <OrderSummary order={order} />
