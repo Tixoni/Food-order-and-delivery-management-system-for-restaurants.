@@ -13,7 +13,7 @@ COPY packages/service-kit/package.json ./packages/service-kit/
 COPY packages/contracts/package.json ./packages/contracts/
 COPY apps/catalog/package.json ./apps/catalog/
 
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --fetch-retries=5 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=20000 --no-audit --no-fund
 
 COPY packages ./packages
 COPY apps/catalog ./apps/catalog
@@ -22,7 +22,7 @@ RUN npm run build -w @food-delivery/shared \
     && npm run build -w @food-delivery/service-kit \
     && npm run build -w @food-delivery/contracts \
     && npm run build -w @food-delivery/catalog \
-    && npm ci --omit=dev
+    && npm prune --omit=dev
 
 # ─────────── Этап 2: выполнение ───────────
 FROM node:22-alpine AS runtime

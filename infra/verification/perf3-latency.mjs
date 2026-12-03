@@ -14,13 +14,13 @@
  * Только localhost и фиктивные токены: шлюз и delivery запущены с
  * AUTH_DISABLED=true (токен разбирается, подпись не проверяется).
  *
- * Запуск: GATEWAY_URL=http://localhost:13000 DELIVERY_URL=http://localhost:13104 \
+ * Запуск: GATEWAY_URL=http://localhost:13080 DELIVERY_URL=http://localhost:13104 \
  *         SAMPLES=200 CLIENTS=1 node infra/verification/perf3-latency.mjs
  */
 import { randomUUID } from "node:crypto";
 import { createClient } from "graphql-ws";
 
-const gateway = new URL(process.env.GATEWAY_URL ?? "http://localhost:13000");
+const gateway = new URL(process.env.GATEWAY_URL ?? "http://localhost:13080");
 const delivery = new URL(process.env.DELIVERY_URL ?? "http://localhost:13104");
 for (const url of [gateway, delivery]) {
   if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {

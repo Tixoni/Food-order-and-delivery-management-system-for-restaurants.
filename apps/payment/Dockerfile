@@ -13,7 +13,7 @@ COPY packages/service-kit/package.json ./packages/service-kit/
 COPY packages/contracts/package.json ./packages/contracts/
 COPY apps/payment/package.json ./apps/payment/
 
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --fetch-retries=5 --fetch-retry-mintimeout=2000 --fetch-retry-maxtimeout=20000 --no-audit --no-fund
 
 COPY packages ./packages
 COPY apps/payment ./apps/payment

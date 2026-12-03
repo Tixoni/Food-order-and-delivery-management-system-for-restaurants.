@@ -67,14 +67,15 @@ async function findRestaurant() {
     const { rows } = await client.query(
       `SELECT r.id, r.name,
               ST_Y(r.location::geometry) AS lat, ST_X(r.location::geometry) AS lon,
-              EXISTS (
-                SELECT 1 FROM delivery_zones z
-                 WHERE z.restaurant_id = r.id AND z.is_active
-                   AND ST_Covers(z.area, ST_SetSRID(ST_MakePoint($2, $1), 4326)::geography)
-              ) AS delivers_to_sample
+              offer.fee IS NOT NULL AS delivers_to_sample
          FROM restaurants r
+         LEFT JOIN LATERAL (
+           SELECT MIN(z.delivery_fee) AS fee FROM delivery_zones z
+            WHERE z.restaurant_id = r.id AND z.is_active
+              AND ST_Contains(z.area::geometry, ST_SetSRID(ST_MakePoint($2, $1), 4326))
+         ) offer ON true
         WHERE r.is_active
-        ORDER BY delivers_to_sample DESC, r.name
+        ORDER BY offer.fee ASC NULLS LAST, r.name, r.id
         LIMIT 1`,
       [SAMPLE_ADDRESS.latitude, SAMPLE_ADDRESS.longitude],
     );

@@ -17,13 +17,13 @@
  * принимает заказы (или RESTAURANT_ID). Заказы после замера кухня
  * отклоняет — холд снимается.
  *
- * Запуск: GATEWAY_URL=http://localhost:13000 CATALOG_URL=http://localhost:13101 \
+ * Запуск: GATEWAY_URL=http://localhost:13080 CATALOG_URL=http://localhost:13101 \
  *         SAMPLES=20 node infra/verification/perf4-kitchen.mjs
  */
 import { randomUUID } from "node:crypto";
 import { createClient } from "graphql-ws";
 
-const gateway = new URL(process.env.GATEWAY_URL ?? "http://localhost:13000");
+const gateway = new URL(process.env.GATEWAY_URL ?? "http://localhost:13080");
 const catalog = new URL(process.env.CATALOG_URL ?? "http://localhost:13101");
 for (const url of [gateway, catalog]) {
   if (url.hostname !== "localhost" && url.hostname !== "127.0.0.1") {
